@@ -2,17 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 <title>✦ Particle Field — Interactive 3D</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; touch-action: manipulation; }
 html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font-family: 'Courier New', monospace; -webkit-user-select: none; user-select: none; }
-canvas { display: block; width: 100vw; height: 100vh; }
+canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
 
 #ui {
   position: fixed; top: 12px; left: 12px; right: 12px;
   display: flex; align-items: flex-start; justify-content: space-between;
   pointer-events: none; z-index: 10; flex-wrap: wrap;
+  touch-action: none;
 }
 
 #panel {
@@ -28,6 +29,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(173,173,173,0.4) transparent;
+  touch-action: manipulation;
 }
 
 #panel::-webkit-scrollbar {
@@ -92,6 +94,9 @@ button {
   transition: all .2s;
   -webkit-user-select: none; user-select: none;
   min-height: 44px;
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: auto;
+  touch-action: manipulation;
 }
 button:hover { background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(173,173,173,0.15)); border-color: rgba(173,173,173,0.7); color: #FFFFFF; }
 button:active { transform: scale(0.96); }
@@ -109,6 +114,9 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
   transition: all .2s;
   -webkit-user-select: none; user-select: none;
   min-height: 40px;
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: auto;
+  touch-action: manipulation;
 }
 .tbtn:hover { color: rgba(255,255,255,0.7); }
 .tbtn:active { transform: scale(0.95); }
@@ -802,15 +810,30 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// Theme buttons - close menu after selection
+// Theme buttons - prevent propagation only
 document.querySelectorAll('.tbtn').forEach(btn => {
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (window.innerWidth <= 768 && menuOpen) {
-      setTimeout(() => closeMenu(), 150);
-    }
   });
 });
+
+// All action buttons - prevent propagation only
+['b-explode', 'b-implode', 'b-spin'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+  }
+});
+
+// Reset button
+const resetBtn = document.querySelector('button[onclick="resetParticles()"]');
+if (resetBtn) {
+  resetBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+}
 
 // Prevent touch events from interfering
 document.addEventListener('touchmove', (e) => {
@@ -1019,7 +1042,9 @@ renderer.setClearColor(0x000209, 1);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, W/H, 0.1, 3000);
-camera.position.set(0, 0, 150);
+// Optimize initial camera distance for mobile
+const initialZ = isMobile ? (isLowEndDevice ? 120 : 130) : 150;
+camera.position.set(0, 0, initialZ);
 
 // Fog
 scene.fog = new THREE.FogExp2(0x000209, 0.003);
@@ -1131,56 +1156,100 @@ canvas.addEventListener('mousedown', e => {
 });
 document.addEventListener('mouseup', () => isDragging = false);
 canvas.addEventListener('wheel', e => {
-  camera.position.z = Math.max(30, Math.min(350, camera.position.z - e.deltaY * 0.12));
+  e.preventDefault();
+  const maxZ = isMobile ? 200 : 350;
+  const minZ = isMobile ? 40 : 30;
+  camera.position.z = Math.max(minZ, Math.min(maxZ, camera.position.z - e.deltaY * 0.12));
+}, { passive: false });
+
+// Touch - Single touch rotation
+let lastTouch = null;
+let lastTouchDist = 0;
+
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    lastTouch = {x: e.touches[0].clientX, y: e.touches[0].clientY};
+  } else if (e.touches.length === 2) {
+    // Pinch zoom
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    lastTouchDist = Math.sqrt(dx*dx + dy*dy);
+    lastTouch = null;
+  }
 }, { passive: true });
 
-// Touch
-let lastTouch = null;
-canvas.addEventListener('touchstart', e => { lastTouch = {x: e.touches[0].clientX, y: e.touches[0].clientY}; }, { passive: true });
 canvas.addEventListener('touchmove', e => {
   e.preventDefault();
-  const tx = e.touches[0].clientX, ty = e.touches[0].clientY;
-  if (lastTouch) {
+  
+  if (e.touches.length === 1 && lastTouch) {
+    // Single touch rotation
+    const tx = e.touches[0].clientX, ty = e.touches[0].clientY;
     cameraTheta += (tx - lastTouch.x) * 0.006;
     cameraPhi   += (ty - lastTouch.y) * 0.006;
     cameraPhi = Math.max(-1.45, Math.min(1.45, cameraPhi));
+    
+    mouseNX = (tx / W) * 2 - 1;
+    mouseNY = -(ty / H) * 2 + 1;
+    cursor.style.left = tx + 'px'; cursor.style.top = ty + 'px';
+    lastTouch = {x: tx, y: ty};
+  } else if (e.touches.length === 2) {
+    // Pinch zoom
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    
+    if (lastTouchDist > 0) {
+      const zoomDelta = (lastTouchDist - dist) * 0.3;
+      const maxZ = isMobile ? 200 : 350;
+      const minZ = isMobile ? 40 : 30;
+      camera.position.z = Math.max(minZ, Math.min(maxZ, camera.position.z + zoomDelta));
+    }
+    lastTouchDist = dist;
+    lastTouch = null;
   }
-  mouseNX = (tx / W) * 2 - 1;
-  mouseNY = -(ty / H) * 2 + 1;
-  cursor.style.left = tx + 'px'; cursor.style.top = ty + 'px';
-  lastTouch = {x: tx, y: ty};
 }, { passive: false });
 
-// Sliders
+canvas.addEventListener('touchend', () => {
+  lastTouch = null;
+  lastTouchDist = 0;
+}, { passive: true });
+
+// Sliders with proper event handling
 document.getElementById('r-count').addEventListener('input', function(e) {
   e.stopPropagation();
+  e.preventDefault();
   document.getElementById('v-count').textContent = this.value;
   createParticles();
 });
 document.getElementById('r-size').addEventListener('input', function(e) {
   e.stopPropagation();
+  e.preventDefault();
   particleSize = parseFloat(this.value);
   document.getElementById('v-size').textContent = particleSize.toFixed(1);
   if (material) material.size = particleSize;
 });
 document.getElementById('r-spacing').addEventListener('input', function(e) {
   e.stopPropagation();
+  e.preventDefault();
   spacing = parseFloat(this.value);
   document.getElementById('v-spacing').textContent = spacing.toFixed(1);
   createParticles();
 });
 document.getElementById('r-speed').addEventListener('input', function(e) {
   e.stopPropagation();
+  e.preventDefault();
   speedMult = parseFloat(this.value);
   document.getElementById('v-speed').textContent = speedMult.toFixed(1);
 });
 document.getElementById('r-wave').addEventListener('input', function(e) {
   e.stopPropagation();
+  e.preventDefault();
   waveMult = parseFloat(this.value);
   document.getElementById('v-wave').textContent = waveMult.toFixed(1);
 });
 document.getElementById('r-rad').addEventListener('input', function(e) {
   e.stopPropagation();
+  e.preventDefault();
   repulseRadius = parseInt(this.value);
   document.getElementById('v-rad').textContent = this.value;
 });
