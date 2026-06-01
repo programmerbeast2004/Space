@@ -172,6 +172,9 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
   gap: 2px;
   padding: 0;
   outline: none;
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: auto;
+  touch-action: manipulation;
 }
 
 #wave-btn:hover {
@@ -311,7 +314,7 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
   max-height: 100vh;
   border-radius: 0;
   border: none;
-  border-right: 0.5px solid rgba(173, 173, 173, 0.35);
+  border-right: 1px solid rgba(173, 173, 173, 0.35);
   margin: 0;
   padding: 20px 16px;
   z-index: 1000;
@@ -319,10 +322,40 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
   transition: left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
   overflow-y: auto;
   box-shadow: 4px 0 30px rgba(173, 92, 246, 0.15);
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.95), rgba(30, 20, 50, 0.95)) !important;
+  backdrop-filter: blur(20px);
 }
 
 #panel.drawer.active {
   left: 0;
+  display: block !important;
+}
+
+/* Improved control styling in drawer */
+#panel.drawer .ctrl label span {
+  color: #FFFFFF;
+  font-weight: 700;
+  background: rgba(173, 173, 173, 0.2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  display: inline-block;
+  min-width: 30px;
+  text-align: center;
+}
+
+#panel.drawer .tbtn {
+  background: rgba(173, 173, 173, 0.1);
+  border: 1px solid rgba(173, 173, 173, 0.3);
+  color: rgba(255, 255, 255, 0.6);
+  transition: all 0.2s;
+}
+
+#panel.drawer .tbtn:active,
+#panel.drawer .tbtn.active {
+  background: rgba(173, 173, 173, 0.3);
+  border-color: rgba(173, 173, 173, 0.8);
+  color: #FFFFFF;
+  box-shadow: 0 0 8px rgba(173, 173, 173, 0.4);
 }
 
 /* ========== AUDIO CONTROLS ========== */
@@ -351,6 +384,10 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
   justify-content: center;
   transition: all 0.3s;
   color: #ADADAD;
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: auto;
+  touch-action: manipulation;
+  outline: none;
 }
 
 #music-toggle:hover {
@@ -442,80 +479,106 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
   }
   
   #panel.drawer {
-    display: block;
+    display: none;
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.95), rgba(30, 20, 50, 0.95)) !important;
+  }
+  
+  #panel.drawer.active {
+    display: block !important;
+    left: 0 !important;
   }
   
   #panel-overlay {
-    display: block;
+    display: block !important;
   }
   
   .audio-section {
     flex-wrap: wrap;
-    gap: 8px;
-    padding: 12px 10px;
+    gap: 12px;
+    padding: 14px 12px;
+    margin-bottom: 16px;
   }
   
   #music-toggle {
-    width: 42px;
-    height: 42px;
-    font-size: 16px;
+    width: 50px;
+    height: 50px;
+    font-size: 18px;
+    min-height: 50px;
   }
   
   .music-info {
     flex: 1;
-    min-width: 80px;
+    min-width: 100px;
   }
   
   #volume-control {
-    width: 60px;
-    height: 3px;
+    width: 70px;
+    height: 4px;
+    cursor: pointer;
   }
   
   .panel-title {
-    font-size: 8px;
-    margin-bottom: 10px;
+    font-size: 10px;
+    margin-bottom: 12px;
+    margin-top: 8px;
   }
   
   .ctrl {
-    margin-bottom: 10px;
+    margin-bottom: 14px;
   }
   
   .ctrl label {
-    font-size: 9px;
-    margin-bottom: 4px;
+    font-size: 10px;
+    margin-bottom: 6px;
+  }
+  
+  .ctrl label span {
+    font-size: 11px;
   }
   
   input[type=range] {
-    height: 4px;
+    height: 5px;
+    cursor: pointer;
   }
   
   input[type=range]::-webkit-slider-thumb {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
   }
   
   input[type=range]::-moz-range-thumb {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
   }
   
-  .sep { margin: 10px 0; }
+  .sep { 
+    margin: 14px 0; 
+    height: 1px;
+  }
   
   .btn-row {
-    gap: 5px;
+    gap: 8px;
+    margin-bottom: 10px;
   }
   
   button {
-    font-size: 8px;
-    padding: 10px 0;
-    min-height: 44px;
-    border-radius: 8px;
+    font-size: 10px;
+    padding: 12px 8px;
+    min-height: 50px;
+    border-radius: 10px;
+    font-weight: 600;
   }
   
   .tbtn {
-    font-size: 7px;
-    padding: 8px 0;
-    min-height: 40px;
+    font-size: 9px;
+    padding: 10px 4px;
+    min-height: 48px;
+    margin: 4px 2px;
+    font-weight: 600;
+  }
+  
+  .theme-row {
+    gap: 8px;
   }
   
   #cursor {
@@ -757,8 +820,10 @@ let menuOpen = false;
 function updatePanelDisplay() {
   if (window.innerWidth <= 768) {
     panel.classList.add('drawer');
+    panel.style.display = 'none'; // Hidden by default
   } else {
     panel.classList.remove('drawer');
+    panel.style.display = 'block'; // Show on desktop
     closeMenu();
   }
 }
@@ -767,14 +832,20 @@ function openMenu() {
   menuOpen = true;
   burgerBtn.classList.add('active');
   panel.classList.add('active');
+  panel.style.display = 'block'; // Force display
   overlay.classList.add('active');
+  console.log('Menu opened');
 }
 
 function closeMenu() {
   menuOpen = false;
   burgerBtn.classList.remove('active');
   panel.classList.remove('active');
+  if (window.innerWidth <= 768) {
+    panel.style.display = 'none'; // Hide on mobile
+  }
   overlay.classList.remove('active');
+  console.log('Menu closed');
 }
 
 updatePanelDisplay();
@@ -783,6 +854,8 @@ window.addEventListener('resize', updatePanelDisplay);
 // Burger button click - toggle menu
 burgerBtn.addEventListener('click', (e) => {
   e.stopPropagation();
+  e.preventDefault();
+  console.log('Burger clicked, menuOpen:', menuOpen);
   if (menuOpen) {
     closeMenu();
   } else {
@@ -793,6 +866,8 @@ burgerBtn.addEventListener('click', (e) => {
 // Overlay click - close menu
 overlay.addEventListener('click', (e) => {
   e.stopPropagation();
+  e.preventDefault();
+  console.log('Overlay clicked');
   closeMenu();
 });
 
@@ -801,46 +876,60 @@ panel.addEventListener('click', (e) => {
   e.stopPropagation();
 });
 
-// Prevent body events from interfering
+// Close menu when clicking outside (on canvas area)
 document.addEventListener('click', (e) => {
   if (menuOpen && window.innerWidth <= 768) {
-    if (!panel.contains(e.target) && !burgerBtn.contains(e.target)) {
+    // Check if click is not on burger btn, panel, or overlay
+    if (e.target.id !== 'burger-btn' && 
+        !panel.contains(e.target) && 
+        e.target.id !== 'panel-overlay') {
       closeMenu();
     }
   }
 });
 
 // Theme buttons - prevent propagation only
-document.querySelectorAll('.tbtn').forEach(btn => {
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-  });
-});
-
-// All action buttons - prevent propagation only
-['b-explode', 'b-implode', 'b-spin'].forEach(id => {
-  const el = document.getElementById(id);
-  if (el) {
-    el.addEventListener('click', (e) => {
+setTimeout(() => {
+  document.querySelectorAll('.tbtn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      console.log('Theme button clicked');
+    });
+  });
+}, 100);
+
+// All action buttons - proper event handling
+setTimeout(() => {
+  ['b-explode', 'b-implode', 'b-spin'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        console.log('Action button clicked:', id);
+      });
+    }
+  });
+  
+  const resetBtn = document.querySelector('button[onclick="resetParticles()"]');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      console.log('Reset button clicked');
     });
   }
-});
+}, 100);
 
-// Reset button
-const resetBtn = document.querySelector('button[onclick="resetParticles()"]');
-if (resetBtn) {
-  resetBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-  });
-}
-
-// Prevent touch events from interfering
+// Prevent touch events from interfering with menu
 document.addEventListener('touchmove', (e) => {
-  if (menuOpen && e.target !== panel && !panel.contains(e.target)) {
-    // Allow touch outside panel
+  // Allow scrolling in panel when open
+  if (menuOpen && panel.contains(e.target)) {
+    return; // Allow default behavior
   }
-}, { passive: true });
+  // Prevent scrolling outside panel when menu is open
+  if (menuOpen && window.innerWidth <= 768) {
+    e.preventDefault();
+  }
+}, { passive: false });
 
 // ---- Web Audio API for Ambient Space Sounds ----
 let audioContext = null;
@@ -1167,6 +1256,9 @@ let lastTouch = null;
 let lastTouchDist = 0;
 
 canvas.addEventListener('touchstart', e => {
+  // Don't process canvas touches if menu is open
+  if (menuOpen && window.innerWidth <= 768) return;
+  
   if (e.touches.length === 1) {
     lastTouch = {x: e.touches[0].clientX, y: e.touches[0].clientY};
   } else if (e.touches.length === 2) {
@@ -1179,6 +1271,9 @@ canvas.addEventListener('touchstart', e => {
 }, { passive: true });
 
 canvas.addEventListener('touchmove', e => {
+  // Don't process canvas touches if menu is open
+  if (menuOpen && window.innerWidth <= 768) return;
+  
   e.preventDefault();
   
   if (e.touches.length === 1 && lastTouch) {
