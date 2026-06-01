@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>✦ Particle Field — Interactive 3D</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; touch-action: manipulation; }
+html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font-family: 'Courier New', monospace; -webkit-user-select: none; user-select: none; }
+canvas { display: block; width: 100vw; height: 100vh; }
+
+#ui {
+  position: fixed; top: 12px; left: 12px; right: 12px;
+  display: flex; align-items: flex-start; justify-content: space-between;
+  pointer-events: none; z-index: 10; flex-wrap: wrap;
+}
+
+#panel {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(173, 173, 173, 0.15));
+  backdrop-filter: blur(20px);
+  border: 0.5px solid rgba(173, 173, 173, 0.35);
+  border-radius: 14px;
+  padding: 16px 18px;
+  pointer-events: all;
+  width: 220px;
+  box-shadow: 0 0 40px rgba(173, 173, 173, 0.12), inset 0 0 20px rgba(255,255,255,0.05);
+  max-height: 85vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(173,173,173,0.4) transparent;
+}
+
+#panel::-webkit-scrollbar {
+  width: 6px;
+}
+#panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+#panel::-webkit-scrollbar-thumb {
+  background: rgba(173,173,173,0.4);
+  border-radius: 3px;
+}
+
+.panel-title {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.6);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.ctrl { margin-bottom: 12px; }
+.ctrl label {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 10px; color: rgba(255,255,255,0.4);
+  margin-bottom: 5px;
+}
+.ctrl label span { color: #FFFFFF; font-weight: 700; }
+
+input[type=range] {
+  -webkit-appearance: none; width: 100%; height: 3px;
+  background: rgba(173,173,173,0.2); border-radius: 2px; outline: none;
+  -webkit-touch-callout: none; -webkit-user-select: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px;
+  background: linear-gradient(135deg, #FFFFFF, #ADADAD); border-radius: 50%; cursor: pointer;
+  box-shadow: 0 0 10px rgba(173,173,173,0.5);
+  transition: transform 0.15s;
+}
+input[type=range]::-moz-range-thumb {
+  width: 14px; height: 14px;
+  background: linear-gradient(135deg, #FFFFFF, #ADADAD); border-radius: 50%; cursor: pointer;
+  box-shadow: 0 0 10px rgba(173,173,173,0.5);
+  border: none;
+  transition: transform 0.15s;
+}
+input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+input[type=range]::-moz-range-thumb:hover { transform: scale(1.2); }
+
+.sep { height: 0.5px; background: rgba(173,173,173,0.2); margin: 12px 0; }
+
+.btn-row { display: flex; gap: 6px; }
+button {
+  flex: 1; padding: 10px 0;
+  border: 0.5px solid rgba(173,173,173,0.35);
+  background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(173,173,173,0.08));
+  color: rgba(255,255,255,0.8);
+  border-radius: 8px; font-size: 9px;
+  font-family: 'Courier New', monospace;
+  letter-spacing: 0.1em; cursor: pointer;
+  transition: all .2s;
+  -webkit-user-select: none; user-select: none;
+  min-height: 44px;
+}
+button:hover { background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(173,173,173,0.15)); border-color: rgba(173,173,173,0.7); color: #FFFFFF; }
+button:active { transform: scale(0.96); }
+button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba(173,173,173,0.25)); border-color: #ADADAD; color: #fff; box-shadow: 0 0 12px rgba(173,173,173,0.4); }
+
+.theme-row { display: flex; gap: 5px; }
+.tbtn {
+  flex: 1; padding: 8px 0;
+  border: 0.5px solid rgba(255,255,255,0.1);
+  background: transparent;
+  color: rgba(255,255,255,0.3);
+  border-radius: 6px; font-size: 8px;
+  font-family: 'Courier New', monospace;
+  letter-spacing: 0.08em; cursor: pointer;
+  transition: all .2s;
+  -webkit-user-select: none; user-select: none;
+  min-height: 40px;
+}
+.tbtn:hover { color: rgba(255,255,255,0.7); }
+.tbtn:active { transform: scale(0.95); }
+.tbtn.active { background: rgba(173,173,173,0.15); border-color: rgba(173,173,173,0.7); color: #FFFFFF; }
+
+
+
+#cursor {
+  position: fixed; pointer-events: none; z-index: 100;
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 1.5px solid rgba(173,173,173,0.9);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 15px rgba(173,173,173,0.5), inset 0 0 6px rgba(255,255,255,0.2);
+  transition: width .2s, height .2s, border-color .2s;
+}
+#cursor::after {
+  content: ''; position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  width: 3px; height: 3px; border-radius: 50%;
+  background: #ADADAD;
+}
+
+#gesture-hint {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  font-size: 10px; letter-spacing: 0.15em;
+  color: rgba(255,255,255,0.25); text-align: center;
+  pointer-events: none; transition: opacity .5s;
+  text-shadow: 0 0 20px rgba(173,173,173,0.3);
+  max-width: 90%;
+}
+
+#fps {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+  font-size: 9px; color: rgba(255,255,255,0.15);
+  letter-spacing: 0.15em; pointer-events: none;
+}
+
+/* ========== WAVE BUTTON (IN SIDEBAR) ========== */
+#wave-btn {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  background: rgba(173, 173, 173, 0.15);
+  border: 0.5px solid rgba(173, 173, 173, 0.4);
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s;
+  color: #ADADAD;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  outline: none;
+}
+
+#wave-btn:hover {
+  background: rgba(173, 173, 173, 0.25);
+  border-color: rgba(173, 173, 173, 0.7);
+  transform: scale(1.08);
+}
+
+#wave-btn.playing {
+  background: rgba(173, 173, 173, 0.3);
+  box-shadow: 0 0 12px rgba(173, 173, 173, 0.6);
+}
+
+.wave-line {
+  width: 1.5px;
+  height: 10px;
+  background: #ADADAD;
+  border-radius: 1px;
+  transition: all 0.3s;
+}
+
+.wave-line:nth-child(1) {
+  height: 6px;
+  animation: wave-animate-1 0.8s ease-in-out infinite;
+}
+
+.wave-line:nth-child(2) {
+  height: 11px;
+  animation: wave-animate-2 0.8s ease-in-out infinite;
+}
+
+.wave-line:nth-child(3) {
+  height: 8px;
+  animation: wave-animate-3 0.8s ease-in-out infinite;
+}
+
+#wave-btn.playing .wave-line:nth-child(1) {
+  animation: wave-animate-1 0.6s ease-in-out infinite;
+}
+
+#wave-btn.playing .wave-line:nth-child(2) {
+  animation: wave-animate-2 0.6s ease-in-out infinite;
+}
+
+#wave-btn.playing .wave-line:nth-child(3) {
+  animation: wave-animate-3 0.6s ease-in-out infinite;
+}
+
+@keyframes wave-animate-1 {
+  0%, 100% { height: 6px; }
+  50% { height: 9px; }
+}
+
+@keyframes wave-animate-2 {
+  0%, 100% { height: 11px; }
+  50% { height: 6px; }
+}
+
+@keyframes wave-animate-3 {
+  0%, 100% { height: 8px; }
+  50% { height: 10px; }
+}
+
+/* ========== BURGER MENU (HIDDEN BY DEFAULT) ========== */
+#burger-btn {
+  display: none;
+  position: fixed; top: 12px; left: 12px;
+  width: 48px; height: 48px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(173, 173, 173, 0.12));
+  backdrop-filter: blur(20px);
+  border: 0.5px solid rgba(173, 173, 173, 0.35);
+  border-radius: 12px;
+  cursor: pointer;
+  z-index: 1001;
+  pointer-events: all;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 0 20px rgba(173, 92, 246, 0.1);
+}
+
+#burger-btn:hover {
+  background: rgba(173, 173, 173, 0.15);
+  border-color: rgba(173, 173, 173, 0.6);
+  box-shadow: 0 0 20px rgba(173, 173, 173, 0.3);
+}
+
+#burger-btn.active {
+  background: rgba(173, 173, 173, 0.2);
+  border-color: rgba(173, 173, 173, 0.7);
+}
+
+.burger-line {
+  width: 24px; height: 2px;
+  background: #ADADAD;
+  border-radius: 1px;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#burger-btn.active .burger-line:nth-child(1) {
+  transform: rotate(45deg) translate(10px, 10px);
+}
+
+#burger-btn.active .burger-line:nth-child(2) {
+  opacity: 0;
+}
+
+#burger-btn.active .burger-line:nth-child(3) {
+  transform: rotate(-45deg) translate(8px, -8px);
+}
+
+/* DRAWER OVERLAY */
+#panel-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0);
+  z-index: 999;
+  pointer-events: none;
+  transition: background 0.3s ease;
+}
+
+#panel-overlay.active {
+  background: rgba(0, 0, 0, 0.5);
+  pointer-events: all;
+}
+
+/* DRAWER PANEL */
+#panel.drawer {
+  position: fixed;
+  left: -100%;
+  top: 0; bottom: 0;
+  width: 85%;
+  max-width: 320px;
+  max-height: 100vh;
+  border-radius: 0;
+  border: none;
+  border-right: 0.5px solid rgba(173, 173, 173, 0.35);
+  margin: 0;
+  padding: 20px 16px;
+  z-index: 1000;
+  pointer-events: all;
+  transition: left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  overflow-y: auto;
+  box-shadow: 4px 0 30px rgba(173, 92, 246, 0.15);
+}
+
+#panel.drawer.active {
+  left: 0;
+}
+
+/* ========== AUDIO CONTROLS ========== */
+.audio-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background: rgba(173, 173, 173, 0.08);
+  border: 0.5px solid rgba(173, 173, 173, 0.2);
+  border-radius: 8px;
+}
+
+#music-toggle {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  background: rgba(173, 173, 173, 0.15);
+  border: 0.5px solid rgba(173, 173, 173, 0.4);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s;
+  color: #ADADAD;
+}
+
+#music-toggle:hover {
+  background: rgba(173, 173, 173, 0.25);
+  border-color: rgba(173, 173, 173, 0.7);
+  transform: scale(1.1);
+}
+
+#music-toggle.playing {
+  background: rgba(173, 173, 173, 0.3);
+  box-shadow: 0 0 12px rgba(173, 173, 173, 0.5);
+}
+
+.music-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.music-label {
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  color: rgba(173, 173, 173, 0.8);
+  text-transform: uppercase;
+}
+
+.music-status {
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.5);
+  font-weight: 600;
+}
+
+#volume-control {
+  width: 50px;
+  height: 2px;
+  cursor: pointer;
+}
+
+/* ========== TABLET (768px to 1024px) ========== */
+@media (max-width: 1024px) {
+  #panel {
+    width: 200px;
+    padding: 14px 16px;
+  }
+  
+  #wave-btn {
+    width: 44px;
+    height: 44px;
+  }
+  
+  .wave-line {
+    width: 1.5px;
+  }
+  
+  .wave-line:nth-child(1) {
+    height: 8px;
+  }
+
+  .wave-line:nth-child(2) {
+    height: 12px;
+  }
+
+  .wave-line:nth-child(3) {
+    height: 9px;
+  }
+  
+  .ctrl { margin-bottom: 10px; }
+  .ctrl label { font-size: 9px; }
+  
+  button { font-size: 8px; padding: 8px 0; min-height: 40px; }
+  .tbtn { font-size: 7px; min-height: 36px; }
+  
+  .panel-title { font-size: 8px; margin-bottom: 12px; }
+}
+
+/* ========== MOBILE (max-width: 768px) ========== */
+@media (max-width: 768px) {
+  #burger-btn {
+    display: flex;
+  }
+  
+  #ui {
+    top: 10px; left: 10px; right: 10px;
+  }
+  
+  #panel {
+    display: none;
+  }
+  
+  #panel.drawer {
+    display: block;
+  }
+  
+  #panel-overlay {
+    display: block;
+  }
+  
+  .audio-section {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 10px;
+  }
+  
+  #music-toggle {
+    width: 42px;
+    height: 42px;
+    font-size: 16px;
+  }
+  
+  .music-info {
+    flex: 1;
+    min-width: 80px;
+  }
+  
+  #volume-control {
+    width: 60px;
+    height: 3px;
+  }
+  
+  .panel-title {
+    font-size: 8px;
+    margin-bottom: 10px;
+  }
+  
+  .ctrl {
+    margin-bottom: 10px;
+  }
+  
+  .ctrl label {
+    font-size: 9px;
+    margin-bottom: 4px;
+  }
+  
+  input[type=range] {
+    height: 4px;
+  }
+  
+  input[type=range]::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+  }
+  
+  input[type=range]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+  }
+  
+  .sep { margin: 10px 0; }
+  
+  .btn-row {
+    gap: 5px;
+  }
+  
+  button {
+    font-size: 8px;
+    padding: 10px 0;
+    min-height: 44px;
+    border-radius: 8px;
+  }
+  
+  .tbtn {
+    font-size: 7px;
+    padding: 8px 0;
+    min-height: 40px;
+  }
+  
+  #cursor {
+    width: 18px;
+    height: 18px;
+    border-width: 1px;
+  }
+  
+  #gesture-hint {
+    font-size: 9px;
+    bottom: 16px;
+  }
+  
+  #fps {
+    font-size: 8px;
+  }
+}
+
+/* ========== SMALL MOBILE (max-width: 480px) ========== */
+@media (max-width: 480px) {
+  #burger-btn {
+    top: 8px;
+    left: 8px;
+    width: 44px;
+    height: 44px;
+  }
+  
+  #ui {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+  }
+  
+  #panel.drawer {
+    width: 90%;
+    padding: 16px 12px;
+  }
+  
+  .audio-section {
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 10px;
+  }
+  
+  #music-toggle {
+    width: 44px;
+    height: 44px;
+    align-self: center;
+  }
+  
+  .music-info {
+    text-align: center;
+  }
+  
+  #volume-control {
+    width: 100%;
+    height: 3px;
+  }
+  
+  .panel-title {
+    font-size: 7px;
+    margin-bottom: 8px;
+    letter-spacing: 0.15em;
+  }
+  
+  .ctrl {
+    margin-bottom: 8px;
+  }
+  
+  .ctrl label {
+    font-size: 8px;
+    margin-bottom: 3px;
+  }
+  
+  .ctrl label span {
+    font-size: 9px;
+  }
+  
+  input[type=range] {
+    height: 4px;
+  }
+  
+  input[type=range]::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+  }
+  
+  input[type=range]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+  }
+  
+  .sep {
+    margin: 8px 0;
+  }
+  
+  .btn-row {
+    gap: 4px;
+  }
+  
+  button {
+    font-size: 7px;
+    padding: 8px 0;
+    min-height: 40px;
+    border-radius: 6px;
+  }
+  
+  .tbtn {
+    font-size: 6px;
+    padding: 6px 0;
+    min-height: 36px;
+  }
+  
+  #cursor {
+    width: 16px;
+    height: 16px;
+    border-width: 1px;
+  }
+  
+  #gesture-hint {
+    font-size: 8px;
+    bottom: 12px;
+  }
+  
+  #fps {
+    font-size: 7px;
+  }
+}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+<div id="cursor"></div>
+
+<!-- Background Music Audio Element - AUTOPLAY -->
+<audio id="background-music" loop preload="auto" crossorigin="anonymous" autoplay>
+  <source src="the_mountain-space-438391.mp3" type="audio/mpeg">
+</audio>
+
+<button id="burger-btn">
+  <span class="burger-line"></span>
+  <span class="burger-line"></span>
+  <span class="burger-line"></span>
+</button>
+
+<div id="panel-overlay"></div>
+
+<div id="ui">
+  <div id="panel">
+    <div class="panel-title">✦ Particle Field</div>
+
+    <div class="audio-section">
+      <button id="wave-btn" title="Toggle Background Music" class="wave-btn-sidebar">
+        <div class="wave-line"></div>
+        <div class="wave-line"></div>
+        <div class="wave-line"></div>
+      </button>
+      <div class="music-info">
+        <span class="music-label">Music</span>
+        <span class="music-status" id="music-status">Playing</span>
+      </div>
+      <input type="range" id="volume-control" min="0" max="100" value="40">
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="ctrl">
+      <label>Count <span id="v-count">1500</span></label>
+      <input type="range" id="r-count" min="300" max="8000" step="100" value="1500">
+    </div>
+    <div class="ctrl">
+      <label>Size <span id="v-size">2.2</span></label>
+      <input type="range" id="r-size" min="0.5" max="8" step="0.1" value="2.2">
+    </div>
+    <div class="ctrl">
+      <label>Spacing <span id="v-spacing">1.0</span></label>
+      <input type="range" id="r-spacing" min="0.3" max="3.5" step="0.05" value="1">
+    </div>
+    <div class="ctrl">
+      <label>Speed <span id="v-speed">1.0</span></label>
+      <input type="range" id="r-speed" min="0.1" max="4" step="0.05" value="1">
+    </div>
+    <div class="ctrl">
+      <label>Wave <span id="v-wave">1.0</span></label>
+      <input type="range" id="r-wave" min="0" max="4" step="0.05" value="1">
+    </div>
+    <div class="ctrl">
+      <label>Repulse Radius <span id="v-rad">25</span></label>
+      <input type="range" id="r-rad" min="5" max="80" step="1" value="25">
+    </div>
+
+    <div class="sep"></div>
+    <div class="panel-title" style="margin-bottom:10px">Theme</div>
+    <div class="theme-row">
+      <button class="tbtn active" id="t-cosmic" onclick="setTheme('cosmic')">Cosmic</button>
+      <button class="tbtn" id="t-fire" onclick="setTheme('fire')">Fire</button>
+      <button class="tbtn" id="t-ocean" onclick="setTheme('ocean')">Ocean</button>
+      <button class="tbtn" id="t-neon" onclick="setTheme('neon')">Neon</button>
+    </div>
+    <div class="sep"></div>
+    <div class="btn-row" style="margin-bottom:7px">
+      <button id="b-explode" onclick="explode()">💥 Explode</button>
+      <button id="b-implode" onclick="implode()">🌀 Implode</button>
+    </div>
+    <div class="btn-row">
+      <button onclick="resetParticles()">↺ Reset</button>
+      <button onclick="toggleSpin()" id="b-spin">⏸ Pause</button>
+    </div>
+  </div>
+</div>
+
+<div id="gesture-hint">Drag to rotate · Scroll to zoom · Mouse to repel</div>
+<div id="fps"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---- Device Detection & Performance Optimization ----
+const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+const isTablet = /iPad|Android(?!.*Mobile)/i.test(navigator.userAgent);
+const isLowEndDevice = navigator.deviceMemory ? navigator.deviceMemory <= 4 : false;
+
+let defaultParticleCount = 3000;
+if (isMobile) {
+  defaultParticleCount = isLowEndDevice ? 800 : 1500;
+} else if (isTablet) {
+  defaultParticleCount = 2000;
+}
+
+// ---- Burger Menu Toggle with Proper Event Handling ----
+const burgerBtn = document.getElementById('burger-btn');
+const panel = document.getElementById('panel');
+const overlay = document.getElementById('panel-overlay');
+const volumeControl = document.getElementById('volume-control');
+const musicStatus = document.getElementById('music-status');
+
+let menuOpen = false;
+
+function updatePanelDisplay() {
+  if (window.innerWidth <= 768) {
+    panel.classList.add('drawer');
+  } else {
+    panel.classList.remove('drawer');
+    closeMenu();
+  }
+}
+
+function openMenu() {
+  menuOpen = true;
+  burgerBtn.classList.add('active');
+  panel.classList.add('active');
+  overlay.classList.add('active');
+}
+
+function closeMenu() {
+  menuOpen = false;
+  burgerBtn.classList.remove('active');
+  panel.classList.remove('active');
+  overlay.classList.remove('active');
+}
+
+updatePanelDisplay();
+window.addEventListener('resize', updatePanelDisplay);
+
+// Burger button click - toggle menu
+burgerBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (menuOpen) {
+    closeMenu();
+  } else {
+    openMenu();
+  }
+});
+
+// Overlay click - close menu
+overlay.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closeMenu();
+});
+
+// Prevent panel content from closing menu
+panel.addEventListener('click', (e) => {
+  e.stopPropagation();
+});
+
+// Prevent body events from interfering
+document.addEventListener('click', (e) => {
+  if (menuOpen && window.innerWidth <= 768) {
+    if (!panel.contains(e.target) && !burgerBtn.contains(e.target)) {
+      closeMenu();
+    }
+  }
+});
+
+// Theme buttons - close menu after selection
+document.querySelectorAll('.tbtn').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (window.innerWidth <= 768 && menuOpen) {
+      setTimeout(() => closeMenu(), 150);
+    }
+  });
+});
+
+// Prevent touch events from interfering
+document.addEventListener('touchmove', (e) => {
+  if (menuOpen && e.target !== panel && !panel.contains(e.target)) {
+    // Allow touch outside panel
+  }
+}, { passive: true });
+
+// ---- Web Audio API for Ambient Space Sounds ----
+let audioContext = null;
+let isAudioPlaying = false;
+let oscillators = [];
+let gains = [];
+
+function initAudioContext() {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  return audioContext;
+}
+
+function startAmbientMusic() {
+  if (isAudioPlaying) return;
+  
+  const ctx = initAudioContext();
+  if (ctx.state === 'suspended') {
+    ctx.resume();
+  }
+  
+  isAudioPlaying = true;
+  
+  // Master gain
+  const masterGain = ctx.createGain();
+  masterGain.connect(ctx.destination);
+  masterGain.gain.value = volumeControl.value / 100;
+  
+  // Create multiple oscillators for ambient pad effect
+  const frequencies = [65.41, 82.41, 110.0, 146.83]; // Low space frequencies
+  
+  frequencies.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    
+    gain.connect(masterGain);
+    osc.connect(gain);
+    
+    // Create slow LFO modulation
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    
+    lfo.frequency.value = 0.1 + i * 0.05; // Slow variation
+    lfoGain.gain.value = 5;
+    lfoGain.connect(osc.frequency);
+    lfo.connect(lfoGain);
+    
+    gain.gain.value = 0.08;
+    osc.start();
+    lfo.start();
+    
+    oscillators.push({ osc, lfo });
+    gains.push(gain);
+  });
+  
+  // Update music status if applicable
+  if (musicStatus) musicStatus.textContent = 'Playing';
+}
+
+function stopAmbientMusic() {
+  if (!isAudioPlaying) return;
+  
+  isAudioPlaying = false;
+  
+  oscillators.forEach(({ osc, lfo }) => {
+    osc.stop();
+    lfo.stop();
+  });
+  
+  oscillators = [];
+  gains = [];
+  
+  // Update music status if applicable
+  if (musicStatus) musicStatus.textContent = 'Off';
+}
+
+function toggleMusic() {
+  if (isAudioPlaying) {
+    stopAmbientMusic();
+  } else {
+    startAmbientMusic();
+  }
+}
+
+// No event listener needed here - waveBtn handles the music
+
+volumeControl.addEventListener('input', (e) => {
+  e.stopPropagation();
+  const volume = parseInt(e.target.value) / 100;
+  if (audioContext && isAudioPlaying) {
+    const masterGain = audioContext.createGain();
+    gains.forEach(g => {
+      g.gain.value = 0.08 * volume;
+    });
+  }
+  // Also update background music volume
+  const bgMusic = document.getElementById('background-music');
+  if (bgMusic) {
+    bgMusic.volume = volume;
+  }
+});
+
+// ---- Background Music (MP3) Controls ----
+const waveBtn = document.getElementById('wave-btn');
+const backgroundMusic = document.getElementById('background-music');
+let isBgMusicPlaying = false;
+
+// Initialize background music volume
+if (backgroundMusic) {
+  backgroundMusic.volume = volumeControl.value / 100;
+}
+
+// AUTOPLAY MUSIC ON PAGE LOAD
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    playBackgroundMusic();
+  }, 100);
+});
+
+function playBackgroundMusic() {
+  if (backgroundMusic && isBgMusicPlaying === false) {
+    isBgMusicPlaying = true;
+    waveBtn.classList.add('playing');
+    musicStatus.textContent = 'Playing';
+    
+    // Handle play promise to avoid issues in some browsers
+    const playPromise = backgroundMusic.play();
+    if (playPromise !== undefined) {
+      playPromise
+        .catch(() => {
+          // Play was interrupted, try again on user interaction
+          isBgMusicPlaying = false;
+          waveBtn.classList.remove('playing');
+          musicStatus.textContent = 'Off';
+        });
+    }
+  }
+}
+
+function pauseBackgroundMusic() {
+  if (backgroundMusic && isBgMusicPlaying === true) {
+    isBgMusicPlaying = false;
+    waveBtn.classList.remove('playing');
+    musicStatus.textContent = 'Off';
+    backgroundMusic.pause();
+  }
+}
+
+function toggleBackgroundMusic() {
+  if (isBgMusicPlaying) {
+    pauseBackgroundMusic();
+  } else {
+    playBackgroundMusic();
+  }
+}
+
+// Wave button click handler
+waveBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleBackgroundMusic();
+});
+
+// Sync volume control with background music
+volumeControl.addEventListener('input', function(e) {
+  const volume = parseInt(this.value) / 100;
+  if (backgroundMusic) {
+    backgroundMusic.volume = volume;
+  }
+});
+
+// Resume audio on user interaction (mobile requirement)
+document.addEventListener('click', () => {
+  if (backgroundMusic && backgroundMusic.paused && isBgMusicPlaying) {
+    backgroundMusic.play().catch(() => {});
+  }
+}, { once: false });
+
+document.addEventListener('touchstart', () => {
+  if (backgroundMusic && backgroundMusic.paused && isBgMusicPlaying) {
+    backgroundMusic.play().catch(() => {});
+  }
+}, { once: false, passive: true });
+
+// ---- Scene Setup ----
+const canvas = document.getElementById('c');
+const cursor = document.getElementById('cursor');
+const hint   = document.getElementById('gesture-hint');
+
+let W = window.innerWidth, H = window.innerHeight;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
+renderer.setPixelRatio(isMobile ? Math.min(window.devicePixelRatio, 1.5) : Math.min(window.devicePixelRatio, 2));
+renderer.setSize(W, H);
+renderer.setClearColor(0x000209, 1);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, W/H, 0.1, 3000);
+camera.position.set(0, 0, 150);
+
+// Fog
+scene.fog = new THREE.FogExp2(0x000209, 0.003);
+
+// ---- Themes ----
+const themes = {
+  cosmic: [[0.55,0.35,1],[0.85,0.55,1],[0.35,0.75,1],[1,0.75,0.35],[0.75,0.35,0.8],[0.4,0.9,0.9]],
+  fire:   [[1,0.15,0],[1,0.55,0.05],[1,0.85,0.15],[0.9,0.35,0.05],[0.7,0.05,0],[1,0.95,0.5]],
+  ocean:  [[0,0.55,1],[0,0.85,0.75],[0.15,0.35,0.9],[0,0.75,0.55],[0.05,0.45,0.8],[0.6,0.95,1]],
+  neon:   [[0,1,0.55],[1,0,0.75],[0,0.75,1],[0.75,1,0],[1,0.35,0],[0.5,0,1]]
+};
+let currentTheme = 'cosmic';
+
+function setTheme(t) {
+  currentTheme = t;
+  document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
+  document.getElementById('t-'+t).classList.add('active');
+  rebuildColors();
+}
+
+// ---- Particles ----
+let N, positions, velocities, origins, colors, phases;
+let geometry, material, points;
+let particleSize = 2.2, spacing = 1.0, speedMult = 1.0, waveMult = 1.0, repulseRadius = 25;
+let spinning = true;
+let explodeF = 0, implodeF = 0;
+
+function createParticles() {
+  if (points) { scene.remove(points); geometry.dispose(); material.dispose(); }
+  N = parseInt(document.getElementById('r-count').value);
+  geometry   = new THREE.BufferGeometry();
+  positions  = new Float32Array(N * 3);
+  velocities = new Float32Array(N * 3);
+  origins    = new Float32Array(N * 3);
+  colors     = new Float32Array(N * 3);
+  phases     = new Float32Array(N);
+
+  const tc = themes[currentTheme];
+
+  for (let i = 0; i < N; i++) {
+    // Distribute on sphere shell with some depth variance
+    const r = (35 + Math.random() * 55) * spacing;
+    const theta = Math.random() * Math.PI * 2;
+    const phi   = Math.acos(2 * Math.random() - 1);
+    const x = r * Math.sin(phi) * Math.cos(theta);
+    const y = r * Math.sin(phi) * Math.sin(theta);
+    const z = r * Math.cos(phi);
+
+    origins[i*3]   = x; origins[i*3+1]   = y; origins[i*3+2]   = z;
+    positions[i*3] = x; positions[i*3+1] = y; positions[i*3+2] = z;
+    phases[i] = Math.random() * Math.PI * 2;
+
+    const c = tc[Math.floor(Math.random() * tc.length)];
+    const b = 0.55 + Math.random() * 0.45;
+    colors[i*3] = c[0]*b; colors[i*3+1] = c[1]*b; colors[i*3+2] = c[2]*b;
+  }
+
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color',    new THREE.BufferAttribute(colors, 3));
+
+  material = new THREE.PointsMaterial({
+    size: particleSize,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.9,
+    sizeAttenuation: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+
+  points = new THREE.Points(geometry, material);
+  scene.add(points);
+}
+
+function rebuildColors() {
+  if (!colors) return;
+  const tc = themes[currentTheme];
+  for (let i = 0; i < N; i++) {
+    const c = tc[Math.floor(Math.random() * tc.length)];
+    const b = 0.55 + Math.random() * 0.45;
+    colors[i*3] = c[0]*b; colors[i*3+1] = c[1]*b; colors[i*3+2] = c[2]*b;
+  }
+  geometry.attributes.color.needsUpdate = true;
+}
+
+createParticles();
+
+// ---- Controls ----
+let mouseNX = 0, mouseNY = 0;
+let cameraTheta = 0, cameraPhi = 0.15;
+let isDragging = false, lastDrag = {x:0, y:0};
+let t = 0;
+
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top  = e.clientY + 'px';
+  mouseNX = (e.clientX / W) * 2 - 1;
+  mouseNY = -(e.clientY / H) * 2 + 1;
+  if (isDragging) {
+    cameraTheta += (e.clientX - lastDrag.x) * 0.006;
+    cameraPhi   += (e.clientY - lastDrag.y) * 0.006;
+    cameraPhi = Math.max(-1.45, Math.min(1.45, cameraPhi));
+    lastDrag = {x: e.clientX, y: e.clientY};
+  }
+});
+canvas.addEventListener('mousedown', e => {
+  if (e.button !== 0) return;
+  isDragging = true; lastDrag = {x: e.clientX, y: e.clientY};
+});
+document.addEventListener('mouseup', () => isDragging = false);
+canvas.addEventListener('wheel', e => {
+  camera.position.z = Math.max(30, Math.min(350, camera.position.z - e.deltaY * 0.12));
+}, { passive: true });
+
+// Touch
+let lastTouch = null;
+canvas.addEventListener('touchstart', e => { lastTouch = {x: e.touches[0].clientX, y: e.touches[0].clientY}; }, { passive: true });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const tx = e.touches[0].clientX, ty = e.touches[0].clientY;
+  if (lastTouch) {
+    cameraTheta += (tx - lastTouch.x) * 0.006;
+    cameraPhi   += (ty - lastTouch.y) * 0.006;
+    cameraPhi = Math.max(-1.45, Math.min(1.45, cameraPhi));
+  }
+  mouseNX = (tx / W) * 2 - 1;
+  mouseNY = -(ty / H) * 2 + 1;
+  cursor.style.left = tx + 'px'; cursor.style.top = ty + 'px';
+  lastTouch = {x: tx, y: ty};
+}, { passive: false });
+
+// Sliders
+document.getElementById('r-count').addEventListener('input', function(e) {
+  e.stopPropagation();
+  document.getElementById('v-count').textContent = this.value;
+  createParticles();
+});
+document.getElementById('r-size').addEventListener('input', function(e) {
+  e.stopPropagation();
+  particleSize = parseFloat(this.value);
+  document.getElementById('v-size').textContent = particleSize.toFixed(1);
+  if (material) material.size = particleSize;
+});
+document.getElementById('r-spacing').addEventListener('input', function(e) {
+  e.stopPropagation();
+  spacing = parseFloat(this.value);
+  document.getElementById('v-spacing').textContent = spacing.toFixed(1);
+  createParticles();
+});
+document.getElementById('r-speed').addEventListener('input', function(e) {
+  e.stopPropagation();
+  speedMult = parseFloat(this.value);
+  document.getElementById('v-speed').textContent = speedMult.toFixed(1);
+});
+document.getElementById('r-wave').addEventListener('input', function(e) {
+  e.stopPropagation();
+  waveMult = parseFloat(this.value);
+  document.getElementById('v-wave').textContent = waveMult.toFixed(1);
+});
+document.getElementById('r-rad').addEventListener('input', function(e) {
+  e.stopPropagation();
+  repulseRadius = parseInt(this.value);
+  document.getElementById('v-rad').textContent = this.value;
+});
+
+function explode() {
+  explodeF = 200;
+  document.getElementById('b-explode').classList.add('active');
+  setTimeout(() => document.getElementById('b-explode').classList.remove('active'), 3500);
+}
+function implode() {
+  implodeF = 180;
+  document.getElementById('b-implode').classList.add('active');
+  setTimeout(() => document.getElementById('b-implode').classList.remove('active'), 3500);
+}
+function resetParticles() { createParticles(); }
+function toggleSpin() {
+  spinning = !spinning;
+  document.getElementById('b-spin').textContent = spinning ? '⏸ Pause' : '▶ Play';
+}
+
+// ---- Animation ----
+let lastTime = 0, frameCount = 0, fps = 0;
+let isPageVisible = true;
+
+document.addEventListener('visibilitychange', () => {
+  isPageVisible = !document.hidden;
+});
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  if (!isPageVisible || !spinning) return;
+
+  // FPS
+  frameCount++;
+  if (now - lastTime > 1000) {
+    fps = frameCount;
+    frameCount = 0;
+    lastTime = now;
+    document.getElementById('fps').textContent = fps + ' fps';
+  }
+
+  t += 0.007 * speedMult;
+
+  // Camera orbit
+  cameraTheta += 0.0018 * speedMult;
+  const camR = camera.position.length();
+  camera.position.x =  camR * Math.cos(cameraPhi) * Math.sin(cameraTheta);
+  camera.position.y =  camR * Math.sin(cameraPhi);
+  camera.position.z =  camR * Math.cos(cameraPhi) * Math.cos(cameraTheta);
+  camera.lookAt(0, 0, 0);
+
+// Interaction point (mouse mapped to 3D)
+    const ix = mouseNX * 65, iy = mouseNY * 65, iz = 0;
+
+  const pos = geometry.attributes.position.array;
+
+  for (let i = 0; i < N; i++) {
+    const i3 = i * 3;
+    const px = pos[i3], py = pos[i3+1], pz = pos[i3+2];
+    const ox = origins[i3], oy = origins[i3+1], oz = origins[i3+2];
+    const ph = phases[i];
+
+    // Breathing wave on sphere surface
+    const dist0 = Math.sqrt(ox*ox + oy*oy + oz*oz);
+    const wave = Math.sin(t * 1.8 + dist0 * 0.07 + ph) * waveMult * 2.2;
+    const inv = 1 / (dist0 + 0.001);
+    const tx = ox + ox*inv*wave;
+    const ty = oy + oy*inv*wave;
+    const tz = oz + oz*inv*wave;
+
+    // Repulsion from cursor/hand
+    const dx = px - ix, dy = py - iy, dz = pz - iz;
+    const d = Math.sqrt(dx*dx + dy*dy + dz*dz) + 0.001;
+    if (d < repulseRadius) {
+      const f = Math.pow((repulseRadius - d) / repulseRadius, 2) * 4.5;
+      velocities[i3]   += dx/d * f;
+      velocities[i3+1] += dy/d * f;
+      velocities[i3+2] += dz/d * f;
+    }
+
+    // Explode
+    if (explodeF > 0) {
+      const ed = Math.sqrt(px*px+py*py+pz*pz) + 0.001;
+      velocities[i3]   += px/ed * explodeF * 0.08;
+      velocities[i3+1] += py/ed * explodeF * 0.08;
+      velocities[i3+2] += pz/ed * explodeF * 0.08;
+    }
+
+    // Implode
+    if (implodeF > 0) {
+      const ed = Math.sqrt(px*px+py*py+pz*pz) + 0.001;
+      velocities[i3]   -= px/ed * implodeF * 0.08;
+      velocities[i3+1] -= py/ed * implodeF * 0.08;
+      velocities[i3+2] -= pz/ed * implodeF * 0.08;
+    }
+
+    // Spring to target
+    velocities[i3]   += (tx - px) * 0.045 * speedMult;
+    velocities[i3+1] += (ty - py) * 0.045 * speedMult;
+    velocities[i3+2] += (tz - pz) * 0.045 * speedMult;
+
+    // Damping
+    velocities[i3]   *= 0.87;
+    velocities[i3+1] *= 0.87;
+    velocities[i3+2] *= 0.87;
+
+    pos[i3]   += velocities[i3];
+    pos[i3+1] += velocities[i3+1];
+    pos[i3+2] += velocities[i3+2];
+  }
+
+  if (explodeF > 0) explodeF -= 0.15;
+  if (implodeF > 0) implodeF -= 0.12;
+
+  geometry.attributes.position.needsUpdate = true;
+
+  // Random shimmer (less frequent on mobile)
+  const shimmerChance = isMobile ? 0.008 : 0.015;
+  if (Math.random() < shimmerChance) {
+    const idx = Math.floor(Math.random() * N) * 3;
+    const tc  = themes[currentTheme];
+    const c   = tc[Math.floor(Math.random() * tc.length)];
+    colors[idx] = c[0]; colors[idx+1] = c[1]; colors[idx+2] = c[2];
+    geometry.attributes.color.needsUpdate = true;
+  }
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+
+window.addEventListener('resize', () => {
+  W = window.innerWidth; H = window.innerHeight;
+  camera.aspect = W/H; camera.updateProjectionMatrix();
+  renderer.setSize(W, H);
+});
+
+window.addEventListener('orientationchange', () => {
+  setTimeout(() => {
+    W = window.innerWidth; H = window.innerHeight;
+    camera.aspect = W/H; camera.updateProjectionMatrix();
+    renderer.setSize(W, H);
+  }, 100);
+});
+
+
+</script>
+</body>
+</html>
