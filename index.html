@@ -7,7 +7,7 @@
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; touch-action: manipulation; }
 html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font-family: 'Courier New', monospace; -webkit-user-select: none; user-select: none; }
-canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+canvas { display: block; width: 100vw; height: 100vh; touch-action: none; pointer-events: auto; }
 
 #ui {
   position: fixed; top: 12px; left: 12px; right: 12px;
@@ -22,7 +22,7 @@ canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
   border: 0.5px solid rgba(173, 173, 173, 0.35);
   border-radius: 14px;
   padding: 16px 18px;
-  pointer-events: all;
+  pointer-events: auto !important;
   width: 220px;
   box-shadow: 0 0 40px rgba(173, 173, 173, 0.12), inset 0 0 20px rgba(255,255,255,0.05);
   max-height: 85vh;
@@ -63,6 +63,9 @@ input[type=range] {
   -webkit-appearance: none; width: 100%; height: 3px;
   background: rgba(173,173,173,0.2); border-radius: 2px; outline: none;
   -webkit-touch-callout: none; -webkit-user-select: none;
+  pointer-events: auto !important;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none; width: 14px; height: 14px;
@@ -95,8 +98,11 @@ button {
   -webkit-user-select: none; user-select: none;
   min-height: 44px;
   -webkit-tap-highlight-color: transparent;
-  pointer-events: auto;
+  pointer-events: auto !important;
   touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+  border: none;
 }
 button:hover { background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(173,173,173,0.15)); border-color: rgba(173,173,173,0.7); color: #FFFFFF; }
 button:active { transform: scale(0.96); }
@@ -115,8 +121,10 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
   -webkit-user-select: none; user-select: none;
   min-height: 40px;
   -webkit-tap-highlight-color: transparent;
-  pointer-events: auto;
+  pointer-events: auto !important;
   touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
 }
 .tbtn:hover { color: rgba(255,255,255,0.7); }
 .tbtn:active { transform: scale(0.95); }
@@ -173,8 +181,10 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
   padding: 0;
   outline: none;
   -webkit-tap-highlight-color: transparent;
-  pointer-events: auto;
+  pointer-events: auto !important;
   touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 #wave-btn:hover {
@@ -238,97 +248,156 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
   50% { height: 10px; }
 }
 
-/* ========== BURGER MENU (HIDDEN BY DEFAULT) ========== */
-#burger-btn {
+/* ========== MOBILE BOTTOM ACTION BAR ========== */
+#mobile-actions {
   display: none;
-  position: fixed; top: 12px; left: 12px;
-  width: 48px; height: 48px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(173, 173, 173, 0.12));
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.98), rgba(30, 20, 50, 0.9));
   backdrop-filter: blur(20px);
-  border: 0.5px solid rgba(173, 173, 173, 0.35);
-  border-radius: 12px;
-  cursor: pointer;
-  z-index: 1001;
-  pointer-events: all;
+  border-top: 1px solid rgba(173, 173, 173, 0.3);
+  padding: 12px 10px;
+  z-index: 998;
+  pointer-events: auto;
+  touch-action: manipulation;
+  display: flex;
   flex-direction: column;
-  justify-content: center;
+  gap: 10px;
+  max-height: 180px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+#mobile-actions::-webkit-scrollbar {
+  width: 4px;
+}
+
+#mobile-actions::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#mobile-actions::-webkit-scrollbar-thumb {
+  background: rgba(173, 173, 173, 0.3);
+  border-radius: 2px;
+}
+
+.mobile-section {
+  display: flex;
   align-items: center;
   gap: 6px;
-  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  box-shadow: 0 0 20px rgba(173, 92, 246, 0.1);
+  padding: 6px 4px;
+  flex-wrap: wrap;
 }
 
-#burger-btn:hover {
+.mobile-label {
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.5);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  min-width: 50px;
+  font-weight: 600;
+}
+
+.mobile-section .tbtn {
+  background: rgba(173, 173, 173, 0.12);
+  border: 0.5px solid rgba(173, 173, 173, 0.3);
+  color: rgba(255, 255, 255, 0.5);
+  padding: 6px 8px;
+  font-size: 8px;
+  min-height: auto;
+  height: 32px;
+  flex: 1;
+  min-width: 60px;
+}
+
+.mobile-section .tbtn.active {
+  background: rgba(173, 173, 173, 0.35);
+  border-color: rgba(173, 173, 173, 0.8);
+  color: #FFFFFF;
+  box-shadow: 0 0 8px rgba(173, 173, 173, 0.4);
+}
+
+.mobile-section button {
+  background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(173,173,173,0.08));
+  border: 0.5px solid rgba(173,173,173,0.35);
+  color: rgba(255,255,255,0.8);
+  padding: 6px 8px;
+  font-size: 8px;
+  min-height: auto;
+  height: 32px;
+  border-radius: 6px;
+  cursor: pointer;
+  pointer-events: auto !important;
+  flex: 0.8;
+  min-width: 55px;
+}
+
+.mobile-section button:active {
+  transform: scale(0.95);
+}
+
+.mobile-ctrl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 4px;
+  border-bottom: 1px solid rgba(173, 173, 173, 0.15);
+}
+
+.mobile-ctrl label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 8px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.mobile-ctrl label span {
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 700;
   background: rgba(173, 173, 173, 0.15);
-  border-color: rgba(173, 173, 173, 0.6);
-  box-shadow: 0 0 20px rgba(173, 173, 173, 0.3);
+  padding: 2px 4px;
+  border-radius: 3px;
+  min-width: 30px;
+  text-align: center;
+  font-size: 7px;
 }
 
-#burger-btn.active {
-  background: rgba(173, 173, 173, 0.2);
-  border-color: rgba(173, 173, 173, 0.7);
+.mobile-ctrl input[type=range] {
+  width: 100%;
+  height: 4px;
+  background: rgba(173,173,173,0.2);
+  border-radius: 2px;
+  outline: none;
+  pointer-events: auto !important;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
-.burger-line {
-  width: 24px; height: 2px;
-  background: #ADADAD;
-  border-radius: 1px;
-  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+.mobile-ctrl input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(135deg, #FFFFFF, #ADADAD);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(173,173,173,0.4);
 }
 
-#burger-btn.active .burger-line:nth-child(1) {
-  transform: rotate(45deg) translate(10px, 10px);
-}
-
-#burger-btn.active .burger-line:nth-child(2) {
-  opacity: 0;
-}
-
-#burger-btn.active .burger-line:nth-child(3) {
-  transform: rotate(-45deg) translate(8px, -8px);
-}
-
-/* DRAWER OVERLAY */
-#panel-overlay {
-  display: none;
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0, 0, 0, 0);
-  z-index: 999;
-  pointer-events: none;
-  transition: background 0.3s ease;
-}
-
-#panel-overlay.active {
-  background: rgba(0, 0, 0, 0.5);
-  pointer-events: all;
-}
-
-/* DRAWER PANEL */
-#panel.drawer {
-  position: fixed;
-  left: -100%;
-  top: 0; bottom: 0;
-  width: 85%;
-  max-width: 320px;
-  max-height: 100vh;
-  border-radius: 0;
+.mobile-ctrl input[type=range]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(135deg, #FFFFFF, #ADADAD);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(173,173,173,0.4);
   border: none;
-  border-right: 1px solid rgba(173, 173, 173, 0.35);
-  margin: 0;
-  padding: 20px 16px;
-  z-index: 1000;
-  pointer-events: all;
-  transition: left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-  overflow-y: auto;
-  box-shadow: 4px 0 30px rgba(173, 92, 246, 0.15);
-  background: linear-gradient(135deg, rgba(0, 0, 0, 0.95), rgba(30, 20, 50, 0.95)) !important;
-  backdrop-filter: blur(20px);
 }
 
-#panel.drawer.active {
-  left: 0;
-  display: block !important;
+/* DRAWER PANEL - HIDDEN ON MOBILE */
+#panel.drawer {
+  display: none;
 }
 
 /* Improved control styling in drawer */
@@ -385,9 +454,11 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
   transition: all 0.3s;
   color: #ADADAD;
   -webkit-tap-highlight-color: transparent;
-  pointer-events: auto;
+  pointer-events: auto !important;
   touch-action: manipulation;
   outline: none;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 #music-toggle:hover {
@@ -466,21 +537,51 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
 
 /* ========== MOBILE (max-width: 768px) ========== */
 @media (max-width: 768px) {
-  #burger-btn {
-    display: flex;
+  #ui {
+    display: none;
   }
   
-  #ui {
-    top: 10px; left: 10px; right: 10px;
+  #mobile-actions {
+    display: flex;
+    bottom: 0;
+    padding: 10px 8px;
+    max-height: 200px;
+  }
+  
+  .mobile-section {
+    gap: 6px;
+  }
+  
+  .mobile-ctrl {
+    min-width: 140px;
+    padding: 8px 6px;
+  }
+  
+  .mobile-ctrl label {
+    font-size: 8px;
+  }
+  
+  .mobile-ctrl input[type=range] {
+    height: 4px;
+  }
+  
+  canvas {
+    height: calc(100vh - 200px);
+  }
+  
+  body {
+    padding-bottom: 200px;
   }
   
   #panel {
-    display: none;
+    display: none !important;
   }
   
   #panel.drawer {
-    display: none;
+    display: none !important;
     background: linear-gradient(135deg, rgba(0, 0, 0, 0.95), rgba(30, 20, 50, 0.95)) !important;
+    width: 85% !important;
+    max-width: 100% !important;
   }
   
   #panel.drawer.active {
@@ -497,6 +598,7 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
     gap: 12px;
     padding: 14px 12px;
     margin-bottom: 16px;
+    display: flex;
   }
   
   #music-toggle {
@@ -515,6 +617,7 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
     width: 70px;
     height: 4px;
     cursor: pointer;
+    flex-shrink: 0;
   }
   
   .panel-title {
@@ -598,98 +701,78 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
 }
 
 /* ========== SMALL MOBILE (max-width: 480px) ========== */
+/* ========== SMALL MOBILE (max-width: 480px) ========== */
 @media (max-width: 480px) {
-  #burger-btn {
-    top: 8px;
-    left: 8px;
-    width: 44px;
-    height: 44px;
+  #mobile-actions {
+    max-height: 220px;
+    padding: 10px 6px;
   }
   
-  #ui {
-    top: 8px;
-    left: 8px;
-    right: 8px;
+  .mobile-section {
+    gap: 5px;
+    padding: 6px 2px;
   }
   
-  #panel.drawer {
-    width: 90%;
-    padding: 16px 12px;
+  .mobile-label {
+    font-size: 8px;
+    min-width: 45px;
   }
   
-  .audio-section {
-    flex-direction: column;
-    gap: 8px;
-    padding: 10px 10px;
+  .mobile-section .tbtn {
+    padding: 4px 6px;
+    font-size: 7px;
+    height: 30px;
+    min-width: 50px;
   }
   
-  #music-toggle {
-    width: 44px;
-    height: 44px;
-    align-self: center;
+  .mobile-section button {
+    padding: 4px 6px;
+    font-size: 7px;
+    height: 30px;
+    min-width: 45px;
   }
   
-  .music-info {
-    text-align: center;
+  .mobile-ctrl {
+    min-width: 120px;
+    padding: 6px 4px;
   }
   
-  #volume-control {
-    width: 100%;
+  .mobile-ctrl label {
+    font-size: 7px;
+  }
+  
+  .mobile-ctrl label span {
+    font-size: 6px;
+    padding: 1px 3px;
+  }
+  
+  .mobile-ctrl input[type=range] {
     height: 3px;
   }
   
-  .panel-title {
-    font-size: 7px;
-    margin-bottom: 8px;
-    letter-spacing: 0.15em;
+  .mobile-ctrl input[type=range]::-webkit-slider-thumb {
+    width: 10px;
+    height: 10px;
   }
   
-  .ctrl {
-    margin-bottom: 8px;
+  .mobile-ctrl input[type=range]::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
   }
   
-  .ctrl label {
-    font-size: 8px;
-    margin-bottom: 3px;
+  canvas {
+    height: calc(100vh - 220px);
   }
   
-  .ctrl label span {
-    font-size: 9px;
+  body {
+    padding-bottom: 220px;
+  }
+  canvas {
+    height: calc(100vh - 220px);
   }
   
-  input[type=range] {
-    height: 4px;
-  }
-  
-  input[type=range]::-webkit-slider-thumb {
-    width: 16px;
-    height: 16px;
-  }
-  
-  input[type=range]::-moz-range-thumb {
-    width: 16px;
-    height: 16px;
-  }
-  
-  .sep {
-    margin: 8px 0;
-  }
-  
-  .btn-row {
-    gap: 4px;
-  }
-  
-  button {
-    font-size: 7px;
-    padding: 8px 0;
-    min-height: 40px;
-    border-radius: 6px;
-  }
-  
-  .tbtn {
-    font-size: 6px;
-    padding: 6px 0;
-    min-height: 36px;
+  body {
+    padding-bottom: 220px;
   }
   
   #cursor {
@@ -705,6 +788,48 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
   
   #fps {
     font-size: 7px;
+  }
+}
+
+/* ========== ULTRA SMALL DEVICES (max-width: 360px) ========== */
+@media (max-width: 360px) {
+  #panel.drawer {
+    width: 95% !important;
+    padding: 12px 10px;
+  }
+  
+  .audio-section {
+    padding: 10px 8px;
+  }
+  
+  .panel-title {
+    font-size: 10px;
+    margin-bottom: 8px;
+  }
+  
+  .ctrl {
+    margin-bottom: 10px;
+  }
+  
+  .ctrl label {
+    font-size: 10px;
+    margin-bottom: 4px;
+  }
+  
+  .ctrl label span {
+    font-size: 11px;
+  }
+  
+  button {
+    font-size: 10px;
+    padding: 10px 4px;
+    min-height: 48px;
+  }
+  
+  .tbtn {
+    font-size: 9px;
+    padding: 8px 2px;
+    min-height: 46px;
   }
 }
 </style>
@@ -724,6 +849,62 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
   <span class="burger-line"></span>
   <span class="burger-line"></span>
 </button>
+
+<div id="mobile-actions" class="active">
+  <!-- Theme Section -->
+  <div class="mobile-section">
+    <span class="mobile-label">Theme</span>
+    <button class="tbtn active" id="m-cosmic" onclick="setTheme('cosmic'); return false;">Cosmic</button>
+    <button class="tbtn" id="m-fire" onclick="setTheme('fire'); return false;">Fire</button>
+    <button class="tbtn" id="m-ocean" onclick="setTheme('ocean'); return false;">Ocean</button>
+    <button class="tbtn" id="m-neon" onclick="setTheme('neon'); return false;">Neon</button>
+  </div>
+  
+  <!-- Count Slider -->
+  <div class="mobile-ctrl">
+    <label>Count: <span class="m-v-count">1500</span></label>
+    <input type="range" id="m-r-count" min="300" max="5000" step="100" value="1500">
+  </div>
+  
+  <!-- Size Slider -->
+  <div class="mobile-ctrl">
+    <label>Size: <span class="m-v-size">2.2</span></label>
+    <input type="range" id="m-r-size" min="0.5" max="8" step="0.1" value="2.2">
+  </div>
+  
+  <!-- Spacing Slider -->
+  <div class="mobile-ctrl">
+    <label>Spacing: <span class="m-v-spacing">1.0</span></label>
+    <input type="range" id="m-r-spacing" min="0.3" max="3.5" step="0.05" value="1">
+  </div>
+  
+  <!-- Speed Slider -->
+  <div class="mobile-ctrl">
+    <label>Speed: <span class="m-v-speed">1.0</span></label>
+    <input type="range" id="m-r-speed" min="0.1" max="4" step="0.05" value="1">
+  </div>
+  
+  <!-- Wave Slider -->
+  <div class="mobile-ctrl">
+    <label>Wave: <span class="m-v-wave">1.0</span></label>
+    <input type="range" id="m-r-wave" min="0" max="4" step="0.05" value="1">
+  </div>
+  
+  <!-- Repulse Radius Slider -->
+  <div class="mobile-ctrl">
+    <label>Repulse: <span class="m-v-rad">25</span></label>
+    <input type="range" id="m-r-rad" min="5" max="80" step="1" value="25">
+  </div>
+  
+  <!-- Actions Section -->
+  <div class="mobile-section">
+    <span class="mobile-label">Actions</span>
+    <button id="b-explode-m" onclick="explode(); return false;">💥 Explode</button>
+    <button id="b-implode-m" onclick="implode(); return false;">🌀 Implode</button>
+    <button onclick="resetParticles(); return false;">↺ Reset</button>
+    <button id="b-spin-m" onclick="toggleSpin(); return false;">⏸ Pause</button>
+  </div>
+</div>
 
 <div id="panel-overlay"></div>
 
@@ -748,7 +929,7 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
 
     <div class="ctrl">
       <label>Count <span id="v-count">1500</span></label>
-      <input type="range" id="r-count" min="300" max="8000" step="100" value="1500">
+      <input type="range" id="r-count" min="300" max="5000" step="100" value="1500">
     </div>
     <div class="ctrl">
       <label>Size <span id="v-size">2.2</span></label>
@@ -800,136 +981,41 @@ button.active { background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba
 const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 const isTablet = /iPad|Android(?!.*Mobile)/i.test(navigator.userAgent);
 const isLowEndDevice = navigator.deviceMemory ? navigator.deviceMemory <= 4 : false;
+const isSmallScreen = window.innerWidth < 480;
+const isTinyScreen = window.innerWidth < 360;
 
 let defaultParticleCount = 3000;
-if (isMobile) {
+if (isTinyScreen) {
+  defaultParticleCount = 600; // Very small devices
+} else if (isSmallScreen) {
+  defaultParticleCount = isLowEndDevice ? 800 : 1200; // Small devices
+} else if (isMobile) {
   defaultParticleCount = isLowEndDevice ? 800 : 1500;
 } else if (isTablet) {
   defaultParticleCount = 2000;
 }
 
-// ---- Burger Menu Toggle with Proper Event Handling ----
+// ---- Simple Setup - Desktop Panel shown, Mobile Bottom Bar shown ----
 const burgerBtn = document.getElementById('burger-btn');
 const panel = document.getElementById('panel');
 const overlay = document.getElementById('panel-overlay');
+const mobileActions = document.getElementById('mobile-actions');
 const volumeControl = document.getElementById('volume-control');
 const musicStatus = document.getElementById('music-status');
 
-let menuOpen = false;
-
+// Show appropriate UI based on screen size
 function updatePanelDisplay() {
   if (window.innerWidth <= 768) {
-    panel.classList.add('drawer');
-    panel.style.display = 'none'; // Hidden by default
+    panel.style.display = 'none';
+    mobileActions.style.display = 'grid';
   } else {
-    panel.classList.remove('drawer');
-    panel.style.display = 'block'; // Show on desktop
-    closeMenu();
+    panel.style.display = 'block';
+    mobileActions.style.display = 'none';
   }
-}
-
-function openMenu() {
-  menuOpen = true;
-  burgerBtn.classList.add('active');
-  panel.classList.add('active');
-  panel.style.display = 'block'; // Force display
-  overlay.classList.add('active');
-  console.log('Menu opened');
-}
-
-function closeMenu() {
-  menuOpen = false;
-  burgerBtn.classList.remove('active');
-  panel.classList.remove('active');
-  if (window.innerWidth <= 768) {
-    panel.style.display = 'none'; // Hide on mobile
-  }
-  overlay.classList.remove('active');
-  console.log('Menu closed');
 }
 
 updatePanelDisplay();
 window.addEventListener('resize', updatePanelDisplay);
-
-// Burger button click - toggle menu
-burgerBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  e.preventDefault();
-  console.log('Burger clicked, menuOpen:', menuOpen);
-  if (menuOpen) {
-    closeMenu();
-  } else {
-    openMenu();
-  }
-});
-
-// Overlay click - close menu
-overlay.addEventListener('click', (e) => {
-  e.stopPropagation();
-  e.preventDefault();
-  console.log('Overlay clicked');
-  closeMenu();
-});
-
-// Prevent panel content from closing menu
-panel.addEventListener('click', (e) => {
-  e.stopPropagation();
-});
-
-// Close menu when clicking outside (on canvas area)
-document.addEventListener('click', (e) => {
-  if (menuOpen && window.innerWidth <= 768) {
-    // Check if click is not on burger btn, panel, or overlay
-    if (e.target.id !== 'burger-btn' && 
-        !panel.contains(e.target) && 
-        e.target.id !== 'panel-overlay') {
-      closeMenu();
-    }
-  }
-});
-
-// Theme buttons - prevent propagation only
-setTimeout(() => {
-  document.querySelectorAll('.tbtn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      console.log('Theme button clicked');
-    });
-  });
-}, 100);
-
-// All action buttons - proper event handling
-setTimeout(() => {
-  ['b-explode', 'b-implode', 'b-spin'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.addEventListener('click', (e) => {
-        e.stopPropagation();
-        console.log('Action button clicked:', id);
-      });
-    }
-  });
-  
-  const resetBtn = document.querySelector('button[onclick="resetParticles()"]');
-  if (resetBtn) {
-    resetBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      console.log('Reset button clicked');
-    });
-  }
-}, 100);
-
-// Prevent touch events from interfering with menu
-document.addEventListener('touchmove', (e) => {
-  // Allow scrolling in panel when open
-  if (menuOpen && panel.contains(e.target)) {
-    return; // Allow default behavior
-  }
-  // Prevent scrolling outside panel when menu is open
-  if (menuOpen && window.innerWidth <= 768) {
-    e.preventDefault();
-  }
-}, { passive: false });
 
 // ---- Web Audio API for Ambient Space Sounds ----
 let audioContext = null;
@@ -1149,8 +1235,16 @@ let currentTheme = 'cosmic';
 
 function setTheme(t) {
   currentTheme = t;
+  // Update desktop theme buttons
   document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
-  document.getElementById('t-'+t).classList.add('active');
+  const desktopBtn = document.getElementById('t-'+t);
+  if (desktopBtn) desktopBtn.classList.add('active');
+  
+  // Update mobile theme buttons
+  document.querySelectorAll('#mobile-actions .tbtn').forEach(b => b.classList.remove('active'));
+  const mobileBtn = document.getElementById('m-'+t);
+  if (mobileBtn) mobileBtn.classList.add('active');
+  
   rebuildColors();
 }
 
@@ -1255,29 +1349,21 @@ canvas.addEventListener('wheel', e => {
 let lastTouch = null;
 let lastTouchDist = 0;
 
-canvas.addEventListener('touchstart', e => {
-  // Don't process canvas touches if menu is open
-  if (menuOpen && window.innerWidth <= 768) return;
-  
+canvas.addEventListener('touchstart', (e) => {
   if (e.touches.length === 1) {
     lastTouch = {x: e.touches[0].clientX, y: e.touches[0].clientY};
   } else if (e.touches.length === 2) {
-    // Pinch zoom
     const dx = e.touches[0].clientX - e.touches[1].clientX;
     const dy = e.touches[0].clientY - e.touches[1].clientY;
     lastTouchDist = Math.sqrt(dx*dx + dy*dy);
     lastTouch = null;
   }
-}, { passive: true });
+}, { passive: false });
 
-canvas.addEventListener('touchmove', e => {
-  // Don't process canvas touches if menu is open
-  if (menuOpen && window.innerWidth <= 768) return;
-  
+canvas.addEventListener('touchmove', (e) => {
   e.preventDefault();
   
   if (e.touches.length === 1 && lastTouch) {
-    // Single touch rotation
     const tx = e.touches[0].clientX, ty = e.touches[0].clientY;
     cameraTheta += (tx - lastTouch.x) * 0.006;
     cameraPhi   += (ty - lastTouch.y) * 0.006;
@@ -1288,7 +1374,6 @@ canvas.addEventListener('touchmove', e => {
     cursor.style.left = tx + 'px'; cursor.style.top = ty + 'px';
     lastTouch = {x: tx, y: ty};
   } else if (e.touches.length === 2) {
-    // Pinch zoom
     const dx = e.touches[0].clientX - e.touches[1].clientX;
     const dy = e.touches[0].clientY - e.touches[1].clientY;
     const dist = Math.sqrt(dx*dx + dy*dy);
@@ -1311,42 +1396,87 @@ canvas.addEventListener('touchend', () => {
 
 // Sliders with proper event handling
 document.getElementById('r-count').addEventListener('input', function(e) {
-  e.stopPropagation();
-  e.preventDefault();
   document.getElementById('v-count').textContent = this.value;
+  const mobileEl = document.querySelector('.m-v-count');
+  if (mobileEl) mobileEl.textContent = this.value;
   createParticles();
 });
 document.getElementById('r-size').addEventListener('input', function(e) {
-  e.stopPropagation();
-  e.preventDefault();
   particleSize = parseFloat(this.value);
   document.getElementById('v-size').textContent = particleSize.toFixed(1);
+  const mobileEl = document.querySelector('.m-v-size');
+  if (mobileEl) mobileEl.textContent = particleSize.toFixed(1);
   if (material) material.size = particleSize;
 });
 document.getElementById('r-spacing').addEventListener('input', function(e) {
-  e.stopPropagation();
-  e.preventDefault();
   spacing = parseFloat(this.value);
   document.getElementById('v-spacing').textContent = spacing.toFixed(1);
+  const mobileEl = document.querySelector('.m-v-spacing');
+  if (mobileEl) mobileEl.textContent = spacing.toFixed(1);
   createParticles();
 });
 document.getElementById('r-speed').addEventListener('input', function(e) {
-  e.stopPropagation();
-  e.preventDefault();
   speedMult = parseFloat(this.value);
   document.getElementById('v-speed').textContent = speedMult.toFixed(1);
+  const mobileEl = document.querySelector('.m-v-speed');
+  if (mobileEl) mobileEl.textContent = speedMult.toFixed(1);
 });
 document.getElementById('r-wave').addEventListener('input', function(e) {
-  e.stopPropagation();
-  e.preventDefault();
   waveMult = parseFloat(this.value);
   document.getElementById('v-wave').textContent = waveMult.toFixed(1);
+  const mobileEl = document.querySelector('.m-v-wave');
+  if (mobileEl) mobileEl.textContent = waveMult.toFixed(1);
 });
 document.getElementById('r-rad').addEventListener('input', function(e) {
-  e.stopPropagation();
-  e.preventDefault();
   repulseRadius = parseInt(this.value);
   document.getElementById('v-rad').textContent = this.value;
+  const mobileEl = document.querySelector('.m-v-rad');
+  if (mobileEl) mobileEl.textContent = this.value;
+});
+
+// Mobile slider listeners - sync with desktop
+document.getElementById('m-r-count').addEventListener('input', function(e) {
+  document.getElementById('r-count').value = this.value;
+  document.getElementById('v-count').textContent = this.value;
+  document.querySelector('.m-v-count').textContent = this.value;
+  createParticles();
+});
+document.getElementById('m-r-size').addEventListener('input', function(e) {
+  const val = parseFloat(this.value);
+  document.getElementById('r-size').value = val;
+  particleSize = val;
+  document.getElementById('v-size').textContent = val.toFixed(1);
+  document.querySelector('.m-v-size').textContent = val.toFixed(1);
+  if (material) material.size = particleSize;
+});
+document.getElementById('m-r-spacing').addEventListener('input', function(e) {
+  const val = parseFloat(this.value);
+  document.getElementById('r-spacing').value = val;
+  spacing = val;
+  document.getElementById('v-spacing').textContent = val.toFixed(1);
+  document.querySelector('.m-v-spacing').textContent = val.toFixed(1);
+  createParticles();
+});
+document.getElementById('m-r-speed').addEventListener('input', function(e) {
+  const val = parseFloat(this.value);
+  document.getElementById('r-speed').value = val;
+  speedMult = val;
+  document.getElementById('v-speed').textContent = val.toFixed(1);
+  document.querySelector('.m-v-speed').textContent = val.toFixed(1);
+});
+document.getElementById('m-r-wave').addEventListener('input', function(e) {
+  const val = parseFloat(this.value);
+  document.getElementById('r-wave').value = val;
+  waveMult = val;
+  document.getElementById('v-wave').textContent = val.toFixed(1);
+  document.querySelector('.m-v-wave').textContent = val.toFixed(1);
+});
+document.getElementById('m-r-rad').addEventListener('input', function(e) {
+  const val = parseInt(this.value);
+  document.getElementById('r-rad').value = val;
+  repulseRadius = val;
+  document.getElementById('v-rad').textContent = val;
+  document.querySelector('.m-v-rad').textContent = val;
 });
 
 function explode() {
@@ -1362,7 +1492,11 @@ function implode() {
 function resetParticles() { createParticles(); }
 function toggleSpin() {
   spinning = !spinning;
-  document.getElementById('b-spin').textContent = spinning ? '⏸ Pause' : '▶ Play';
+  const desktopBtn = document.getElementById('b-spin');
+  const mobileBtn = document.getElementById('b-spin-m');
+  const text = spinning ? '⏸ Pause' : '▶ Play';
+  if (desktopBtn) desktopBtn.textContent = text;
+  if (mobileBtn) mobileBtn.textContent = text;
 }
 
 // ---- Animation ----
